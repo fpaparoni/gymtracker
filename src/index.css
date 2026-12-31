@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light dark; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  @apply bg-slate-50 text-slate-900 dark:bg-[#0f0f17] dark:text-slate-100;
+}
+@layer components {
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 min-h-[44px] font-medium active:scale-[.97] transition disabled:opacity-40; }
+  .btn-primary { @apply btn bg-aura text-white; }
+  .btn-ghost { @apply btn bg-slate-200 dark:bg-white/10; }
+  .btn-danger { @apply btn bg-red-600 text-white; }
+  .card { @apply rounded-2xl bg-white dark:bg-white/5 shadow-sm border border-slate-200 dark:border-white/10; }
+  .input { @apply w-full rounded-xl border border-slate-300 dark:border-white/15 bg-white dark:bg-white/5 px-3 min-h-[44px] outline-none focus:ring-2 focus:ring-aura; }
+  .icon-btn { @apply inline-flex items-center justify-center w-11 h-11 rounded-full active:bg-slate-200 dark:active:bg-white/10; }
+}
+
+/* ---- Splash ---- */
+@keyframes aura-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes aura-ring { 0% { transform: scale(.8); opacity: .55; } 100% { transform: scale(2); opacity: 0; } }
+@keyframes aura-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.aura-logo { animation: aura-pulse 1.2s ease-in-out infinite; filter: drop-shadow(0 0 24px rgba(99,102,241,.6)); }
+.aura-ring { position: absolute; inset: 0; border-radius: 9999px; border: 2px solid #818cf8; animation: aura-ring 1.6s ease-out infinite; }
+.aura-text { animation: aura-in .8s ease-out .2s both; }
+@media (prefers-reduced-motion: reduce) {
+  .aura-logo, .aura-ring { animation: none; }
+  .aura-ring { display: none; }
+}
