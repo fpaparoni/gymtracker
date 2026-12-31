@@ -3,10 +3,10 @@ import type { Day, Exercise, ExportFile, Session, SessionItem } from './types';
 import { uid, round } from '../lib/util';
 
 let _db: AuraDB = defaultDb;
-/** Solo per i test. */
+/** Tests only. */
 export const useDb = (d: AuraDB) => { _db = d; };
 
-// ---------- Giornate ----------
+// ---------- Days ----------
 export async function createDay(name: string): Promise<Day> {
   const last = await _db.days.orderBy('order').last();
   const day: Day = { id: uid(), name: name.trim(), order: (last?.order ?? -1) + 1, createdAt: Date.now() };
@@ -28,7 +28,7 @@ export async function duplicateDay(id: string): Promise<void> {
 }
 
 export interface DaySnapshot { day: Day; exercises: Exercise[] }
-/** Elimina giornata ed esercizi; lo storico (sessioni) resta. Ritorna uno snapshot per l'undo. */
+/** Deletes a day and its exercises; history (sessions) is kept. Returns a snapshot for undo. */
 export async function deleteDay(id: string): Promise<DaySnapshot | null> {
   return _db.transaction('rw', _db.days, _db.exercises, async () => {
     const day = await _db.days.get(id);
@@ -52,7 +52,7 @@ async function swapOrder<T extends { id: string; order: number }>(
   const i = list.findIndex((x) => x.id === id);
   const j = i + dir;
   if (i < 0 || j < 0 || j >= list.length) return;
-  // riassegna ordini consecutivi per evitare duplicati
+  // reassign consecutive orders to avoid duplicates
   const arr = [...list];
   [arr[i], arr[j]] = [arr[j], arr[i]];
   await Promise.all(arr.map((x, k) => table.update(x.id, { order: k })));
@@ -61,7 +61,7 @@ export async function moveDay(id: string, dir: -1 | 1) {
   await _db.transaction('rw', _db.days, async () => swapOrder(_db.days, await _db.days.orderBy('order').toArray(), id, dir));
 }
 
-// ---------- Esercizi ----------
+// ---------- Exercises ----------
 export interface ExerciseInput { text: string; value: number; unit?: string; step: number }
 export async function addExercise(dayId: string, input: ExerciseInput): Promise<Exercise> {
   const list = await _db.exercises.where('dayId').equals(dayId).sortBy('order');
@@ -90,10 +90,10 @@ export async function moveExercise(dayId: string, id: string, dir: -1 | 1) {
     swapOrder(_db.exercises, await _db.exercises.where('dayId').equals(dayId).sortBy('order'), id, dir));
 }
 
-// ---------- Sessioni ----------
+// ---------- Sessions ----------
 export const getActiveSession = () => _db.sessions.where('status').equals('in_progress').first();
 
-/** Avvia una sessione copiando (snapshot) gli esercizi correnti. Se ce n'è già una attiva, la ritorna. */
+/** Starts a session by copying (snapshotting) the current exercises. Returns the active one if it already exists. */
 export async function startSession(dayId: string): Promise<Session> {
   return _db.transaction('rw', _db.days, _db.exercises, _db.sessions, _db.sessionItems, async () => {
     const active = await getActiveSession();
@@ -115,7 +115,7 @@ export const toggleItem = async (id: string) => {
   if (!it) return;
   await _db.sessionItems.update(id, it.done ? { done: false, doneAt: undefined } : { done: true, doneAt: Date.now() });
 };
-/** Aggiorna il valore nello snapshot della sessione E nell'esercizio corrente. */
+/** Updates the value in the session snapshot AND in the current exercise. */
 export async function setItemValue(id: string, value: number) {
   const v = Math.max(0, round(value));
   await _db.transaction('rw', _db.sessionItems, _db.exercises, async () => {
@@ -128,7 +128,7 @@ export async function setItemValue(id: string, value: number) {
 export const finishSession = (id: string) => _db.sessions.update(id, { status: 'completed', endedAt: Date.now() });
 export const abandonSession = (id: string) => _db.sessions.update(id, { status: 'abandoned', endedAt: Date.now() });
 
-/** Per il riepilogo: valori della precedente sessione completata della stessa giornata. */
+/** For the summary: values from the previous completed session of the same day. */
 export async function previousValues(session: Session): Promise<Map<string, number>> {
   const prev = (await _db.sessions.where('dayId').equals(session.dayId).toArray())
     .filter((s) => s.status === 'completed' && s.id !== session.id && s.startedAt < session.startedAt)

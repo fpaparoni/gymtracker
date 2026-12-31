@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-/** Mantiene lo schermo acceso finché `active` è true (se supportato). */
+/** Keeps the screen on while `active` is true (if supported). */
 export function useWakeLock(active: boolean) {
   useEffect(() => {
     if (!active || !('wakeLock' in navigator)) return;

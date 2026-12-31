@@ -1,53 +1,56 @@
-# GymTracker — Specifiche funzionali e tecniche
+# GymTracker — Functional and Technical Specification
 
-> Documento pensato per essere dato in input a un'AI di sviluppo. Implementa tutto ciò che è descritto; dove trovi ambiguità, scegli la soluzione più semplice e annotala in `DECISIONS.md`.
+> This document is meant to be given as input to an AI developer. Implement everything described here; where something is ambiguous, pick the simplest solution and note it in `DECISIONS.md`.
+>
+> **Status:** v1.0.0 is released (UI in Italian only). Section 6 (Internationalization) is specified for **v1.1.0** and is not implemented yet.
 
-## 1. Obiettivo
+## 1. Goal
 
-GymTracker è un tracker personale per l'allenamento in palestra, single-user, **senza account, senza backend, senza cloud**. Tutti i dati restano sul dispositivo.
+GymTracker is a personal gym workout tracker, single user, with **no account, no backend and no cloud**. All data stays on the device.
 
-Concetti:
-- **Giornata** (es. "Giorno 1 – Gambe", "Giorno 2 – Pesi"): contenitore ordinato di esercizi.
-- **Esercizio**: un **testo libero** (es. "Leg press 4x10") + un **valore numerico** modificabile nel tempo (es. 80 = kg).
-- **Sessione**: una esecuzione reale di una giornata, in cui si spuntano gli esercizi uno dopo l'altro.
+Concepts:
+- **Day** (e.g. "Day 1 – Legs", "Day 2 – Weights"): an ordered container of exercises.
+- **Exercise**: a **free text** (e.g. "Leg press 4x10") plus a **numeric value** that can be changed over time (e.g. 80 = kg).
+- **Session**: one real execution of a day, in which exercises are checked off one after the other.
 
-Tre aree dell'app (tab bar in basso):
-1. **Allenamenti** – consultare/aggiungere/modificare/eliminare giornate ed esercizi (CRUD).
-2. **Esegui** – modalità esecuzione di una giornata (checklist).
-3. **Report** – andamento dei valori degli esercizi nel tempo, filtrabile per giornata.
+Three areas (bottom tab bar):
+1. **Workouts**: view/add/edit/delete days and exercises (CRUD).
+2. **Run**: day execution mode (checklist).
+3. **Report**: progress of exercise values over time, filterable by day.
 
-## 2. Piattaforma e distribuzione (decisione già presa)
+## 2. Platform and distribution (decision already made)
 
-**PWA (Progressive Web App)**, installabile su Android e iPhone **senza store**.
+**PWA (Progressive Web App)**, installable on Android and iPhone **without any app store**.
 
-- Stack: **React + TypeScript + Vite**, `vite-plugin-pwa` (service worker + manifest), **Dexie.js** (IndexedDB) per la persistenza, **Recharts** (o uPlot) per i grafici, **React Router**, stile con **Tailwind CSS**. Niente librerie UI pesanti.
-- Offline-first: dopo il primo caricamento deve funzionare completamente offline.
-- Hosting statico gratuito (GitHub Pages / Cloudflare Pages / Netlify). Serve HTTPS.
-- Installazione:
-  - **Android (Chrome)**: menu → "Installa app" / "Aggiungi a schermata Home".
-  - **iPhone (Safari)**: Condividi → "Aggiungi alla schermata Home" (obbligatorio farlo da Safari; l'app installata è esente dall'eviction dei dati dopo 7 giorni).
-- Manifest: `name: "GymTracker"`, `display: "standalone"`, `orientation: "portrait"`, icone 192/512 + maskable + `apple-touch-icon` 180, `theme_color` e `background_color` coerenti col tema.
-- Chiedere `navigator.storage.persist()` al primo avvio.
-- Includere nel README le istruzioni di deploy e installazione per Android/iOS.
+- Stack: **React + TypeScript + Vite**, `vite-plugin-pwa` (service worker + manifest), **Dexie.js** (IndexedDB) for persistence, **Recharts** for charts, **React Router** (`HashRouter`), **Tailwind CSS** for styling. No heavy UI libraries.
+- Offline-first: after the first load it must work fully offline.
+- Free static hosting (GitHub Pages / Cloudflare Pages / Netlify). HTTPS is required.
+- Installation:
+  - **Android (Chrome)**: menu → "Install app" / "Add to Home screen".
+  - **iPhone (Safari)**: Share → "Add to Home Screen" (must be done from Safari; the installed app is exempt from the 7-day storage eviction).
+- Manifest: `name: "GymTracker"`, `display: "standalone"`, `orientation: "portrait"`, 192/512 icons + maskable + 180 `apple-touch-icon`, coherent `theme_color` and `background_color`.
+- Ask for `navigator.storage.persist()` on first launch.
+- The README documents deploy and installation for Android/iOS.
 
-*(Alternativa scartata: React Native/Expo. Su iPhone senza App Store richiede Apple Developer a pagamento o re-firma ogni 7 giorni.)*
+*(Discarded alternative: React Native/Expo. On iPhone without the App Store it requires a paid Apple Developer account or re-signing every 7 days.)*
 
-## 3. Modello dati (IndexedDB via Dexie)
+## 3. Data model (IndexedDB via Dexie)
 
 ```ts
 Day {
   id: string (uuid)
-  name: string            // "Giorno 1 – Gambe"
-  order: number           // posizione nella lista
+  name: string            // "Day 1 – Legs"
+  order: number           // position in the list
   createdAt: number       // epoch ms
 }
 
 Exercise {
   id: string (uuid)
   dayId: string           // FK -> Day
-  text: string            // testo libero, non vuoto
-  value: number           // valore corrente (decimali ammessi, >= 0)
-  unit?: string           // opzionale, testo libero ("kg", "min", "reps")
+  text: string            // free text, non-empty
+  value: number           // current value (decimals allowed, >= 0)
+  unit?: string           // optional free text ("kg", "min", "reps")
+  step: number            // +/- increment, default 1
   order: number
   createdAt: number
 }
@@ -55,7 +58,7 @@ Exercise {
 Session {
   id: string (uuid)
   dayId: string
-  dayNameSnapshot: string // nome giornata al momento dell'esecuzione
+  dayNameSnapshot: string // day name at execution time
   startedAt: number
   endedAt?: number
   status: "in_progress" | "completed" | "abandoned"
@@ -64,115 +67,147 @@ Session {
 SessionItem {
   id: string (uuid)
   sessionId: string
-  exerciseId: string      // collega la serie storica allo stesso esercizio
+  exerciseId: string      // links the history to the same exercise
   textSnapshot: string
-  valueSnapshot: number   // valore effettivo usato in quella sessione
+  valueSnapshot: number   // value actually used in that session
   unitSnapshot?: string
+  stepSnapshot: number
   done: boolean
   doneAt?: number
   order: number
 }
 ```
 
-Regole:
-- La **storia nel Report deriva dai `SessionItem`** (snapshot), mai dai valori correnti degli esercizi: così modificare o eliminare esercizi/giornate non altera lo storico.
-- Se un esercizio viene eliminato, i suoi `SessionItem` restano (lo storico si conserva). Se una giornata viene eliminata, idem per `Session`/`SessionItem`; nel Report compare con il `dayNameSnapshot`.
-- Rinominare un esercizio mantiene lo stesso `exerciseId`, quindi la serie storica continua.
-- Eliminazione sempre con **dialog di conferma**; per giornate/esercizi offrire "Annulla" (toast di undo ~5 s).
+Rules:
+- **The Report history is derived from `SessionItem` snapshots**, never from the current exercise values: editing or deleting exercises/days must not alter history.
+- If an exercise is deleted, its `SessionItem`s stay (history is preserved). If a day is deleted, its `Session`/`SessionItem` rows stay too; in the Report it appears under its `dayNameSnapshot`.
+- Renaming an exercise keeps the same `exerciseId`, so its time series continues.
+- Deletion always asks for **confirmation**; days/exercises also offer "Undo" (toast, ~5 s).
+- Only one session can be `in_progress` at a time.
 
-## 4. Schermate e comportamento
+## 4. Screens and behavior
 
-### 4.1 Tab "Allenamenti"
+### 4.1 "Workouts" tab
 
-**Lista giornate**
-- Card per giornata: nome, numero di esercizi, data ultima esecuzione (se esiste).
-- Pulsante "+" (FAB) → crea giornata (solo nome).
-- Riordino con drag & drop (handle) o pulsanti su/giù.
-- Tap sulla card → dettaglio giornata. Menu "⋯": rinomina, duplica, elimina.
-- Pulsante "▶ Avvia" direttamente sulla card (vedi 4.2).
+**Day list**
+- One card per day: name, number of exercises, date of the last completed session (if any).
+- "+" button (FAB) → create day (name only).
+- Reordering via "Move up/down" in the ⋯ menu (drag & drop is out of scope for v1).
+- Tap the card → day detail. "⋯" menu: rename, duplicate, delete.
+- "▶ Start" button directly on the card (see 4.2).
 
-**Dettaglio giornata**
-- Titolo (modificabile), lista ordinata di esercizi: testo + valore + unità.
-- Per ogni esercizio: pulsanti **−** e **+** per cambiare il valore al volo (step configurabile per esercizio, default 1; es. 2.5 per i kg) e tap sul valore per inserirlo da tastiera numerica.
-- "+ Aggiungi esercizio" → form: testo (multilinea, obbligatorio), valore iniziale (default 0), unità (opz.), step (opz., default 1).
-- Modifica/elimina esercizio (swipe o menu "⋯"), riordino drag & drop.
-- Pulsante grande "▶ Avvia giornata".
+**Day detail**
+- Title (editable), ordered list of exercises: text + value + unit.
+- For each exercise: **−** and **+** buttons to change the value on the spot (step configurable per exercise, default 1; e.g. 2.5 for kg), and tap on the value to type it with a numeric keypad.
+- "+ Add exercise" → form: text (multiline, required), initial value (default 0), unit (optional), step (optional, default 1).
+- Edit/delete exercise and reorder via the ⋯ menu.
+- Big "▶ Start day" button.
 
-### 4.2 Tab "Esegui" (modalità esecuzione)
+### 4.2 "Run" tab (execution mode)
 
-**Selezione**: elenco giornate; se c'è una sessione `in_progress` mostrarla in cima con "Riprendi". Una sola sessione attiva alla volta.
+**Selection**: list of days; if a session is `in_progress`, show it on top with "Resume". Only one active session at a time.
 
-**Avvio**: crea `Session` + `SessionItem` copiando (snapshot) gli esercizi correnti della giornata, in ordine.
+**Start**: creates a `Session` + `SessionItem`s by copying (snapshot) the day's current exercises, in order.
 
-**Schermata sessione**:
-- Header: nome giornata, timer cronometro (tempo trascorso dall'inizio), barra di avanzamento "3/7".
-- Lista checklist: ogni riga ha checkbox grande (target touch ≥ 48 px), testo, valore con **− / +** per aggiustarlo durante la sessione.
-- Spuntare un esercizio: `done = true`, `doneAt = now`, feedback aptico (`navigator.vibrate` dove supportato) e riga attenuata/barrata; la riga spuntata scende in fondo (o resta in posizione con stile "fatto" — scegliere "resta in posizione"). Deselezionabile.
-- **Modificare il valore durante la sessione** aggiorna `valueSnapshot` **e** il `value` corrente dell'`Exercise` (così la prossima volta si parte dal nuovo valore).
-- Lo schermo non deve spegnersi durante la sessione (Screen Wake Lock API, se disponibile).
-- La sessione sopravvive a chiusura app/refresh (stato su IndexedDB).
-- Pulsante "Termina": 
-  - se tutti spuntati → `completed` con schermata riepilogo (durata, esercizi completati, valori aumentati rispetto all'ultima volta);
-  - se ci sono non spuntati → conferma ("Termina comunque?") → `completed` (gli item non fatti restano `done=false`);
-  - "Abbandona" → `abandoned` (non conta nel Report).
+**Session screen**:
+- Header: day name, elapsed-time stopwatch, progress bar "3/7".
+- Checklist: each row has a large checkbox (touch target ≥ 48 px), the text, and the value with **− / +** to adjust it during the session.
+- Checking an exercise: `done = true`, `doneAt = now`, haptic feedback (`navigator.vibrate` where supported), dimmed/struck-through row. The row stays in place. Can be unchecked.
+- **Changing the value during the session** updates `valueSnapshot` **and** the current `value` of the `Exercise`, so next time the user starts from the new value.
+- The screen must not turn off during the session (Screen Wake Lock API, if available).
+- The session survives closing the app/refresh (state in IndexedDB).
+- "Finish" button:
+  - if all items are checked → `completed` with a summary screen (duration, completed exercises, values increased since last time);
+  - if some are unchecked → confirmation ("Finish anyway?") → `completed` (unchecked items stay `done=false`);
+  - "Abandon" → `abandoned` (not counted in the Report).
 
-### 4.3 Tab "Report"
+### 4.3 "Report" tab
 
-- **Filtro giornata**: chip/selettore "Tutte" + una per giornata (basato su `dayId`, mostrando il nome corrente o lo snapshot se eliminata).
-- **Filtro periodo**: 1 mese / 3 mesi / 1 anno / Tutto.
-- Considerare solo sessioni `completed`, e solo `SessionItem` con `done = true`.
-- **Lista esercizi** della giornata selezionata; per ognuno una card con: nome, valore attuale, variazione rispetto al primo valore (es. "+15 kg, +23%"), **grafico a linee** valore vs data (un punto per sessione), min/max.
-- Tap su una card → vista espansa con grafico grande, tooltip al tocco e tabella delle sessioni (data, valore).
-- Riepilogo in cima: numero di sessioni nel periodo, sessioni a settimana, streak (settimane consecutive con ≥1 sessione).
-- Stato vuoto chiaro se non ci sono dati ("Completa la tua prima sessione per vedere i progressi").
-- Con "Tutte" le giornate: raggruppare gli esercizi per giornata.
+- **Day filter**: chips "All" + one per day (based on `dayId`, showing the current name or the snapshot if the day was deleted).
+- **Period filter**: 1 month / 3 months / 1 year / All.
+- Consider only `completed` sessions and only `SessionItem`s with `done = true`.
+- **Exercise list** for the selected day; each card shows: name, current value, change from the first value (e.g. "+15 kg, +23%"), a **line chart** of value vs. date (one point per session), min/max.
+- Tap a card → expanded view with a larger chart, touch tooltip and a table of sessions (date, value).
+- Top summary: number of sessions in the period, sessions per week, streak (consecutive weeks with ≥ 1 session).
+- Clear empty state when there is no data ("Complete your first session to see your progress").
+- With "All" days selected: group exercises by day.
 
-### 4.4 Impostazioni (icona ingranaggio nell'header)
-- **Esporta dati** (JSON, download file / Web Share API) e **Importa dati** (con conferma: sostituisce tutto). Fondamentale come backup, visto che i dati sono solo locali. Includere `schemaVersion` nel JSON.
-- Tema: chiaro / scuro / sistema.
-- "Cancella tutti i dati" (doppia conferma).
-- Versione app.
-- Promemoria nell'UI (banner non invasivo ogni ~30 giorni) a esportare un backup.
+### 4.4 Settings (gear icon in the header)
+- **Export data** (JSON, file download / Web Share API) and **Import data** (with confirmation: replaces everything). Essential as a backup, since data lives only on the device. The JSON includes `app: "GymTracker"` and `schemaVersion`.
+- Theme: light / dark / system.
+- Language (from v1.1.0, see section 6).
+- "Delete all data" (double confirmation).
+- App version, read from `package.json` (not hardcoded).
+- Show the date of the last backup.
 
 ## 5. UX / Design
 
-- **Mobile-first**, portrait, usabile con una mano; tab bar in basso con 3 voci (Allenamenti, Esegui, Report); rispettare `safe-area-inset` (notch iPhone).
-- Tema scuro e chiaro, scuro come default se il sistema lo richiede. Tono sobrio, palette con un colore accento ("aura": viola/indaco).
-- Lingua: **italiano** (stringhe centralizzate in un file per eventuale i18n futuro).
-- Accessibilità: contrasto AA, target touch ≥ 44–48 px, label ARIA sui pulsanti icona.
-- Input numerici: `inputmode="decimal"`; accettare la virgola come separatore decimale.
-- Nessuna animazione pesante; transizioni brevi (<200 ms).
+- **Mobile-first**, portrait, usable with one hand; bottom tab bar with 3 items (Workouts, Run, Report); respect `safe-area-inset` (iPhone notch).
+- Light and dark theme; dark by default if the system requests it. Sober tone, one accent color ("aura": indigo/violet).
+- Animated logo splash on launch for 3 seconds (tap to skip); static logo when `prefers-reduced-motion` is set.
+- Accessibility: AA contrast, touch targets ≥ 44–48 px, ARIA labels on icon buttons.
+- Numeric inputs: `inputmode="decimal"`; accept both comma and dot as decimal separator.
+- No heavy animations; short transitions (< 200 ms).
 
-## 6. Requisiti non funzionali
+## 6. Internationalization (i18n) — planned for v1.1.0
 
-- Funziona offline al 100%; nessuna chiamata di rete a runtime, nessun tracking/analytics.
-- Avvio < 2 s su telefono medio; bundle iniziale piccolo (code-splitting della pagina Report/grafici).
-- Persistenza robusta: tutte le scritture transazionali; nessuna perdita dati su chiusura improvvisa.
-- Migrazioni schema tramite versioning Dexie.
-- Codice TypeScript strict, struttura a cartelle: `src/db`, `src/features/{days,session,report,settings}`, `src/components`, `src/lib`.
-- Test unitari (Vitest) per: logica di snapshot sessione, calcolo statistiche report, export/import. Un test E2E smoke (Playwright) del flusso: crea giornata → aggiungi esercizio → avvia → spunta → termina → vedi report.
+### 6.1 Supported languages
+- **English (`en`)**, **Italian (`it`)**, **French (`fr`)**, **Spanish (`es`)**.
+- English is the source language and the fallback: any missing key or unsupported device language falls back to `en`.
+- Right-to-left languages are out of scope.
 
-## 7. Fuori scopo (v1)
+### 6.2 Language selection
+- **Default = device language.** On first launch, read `navigator.languages` in order and pick the first whose primary subtag (`it-IT` → `it`) is supported; otherwise `en`. The same PWA installation adapts by itself; there is no per-language build.
+- **Manual override** in Settings: a selector with "Automatic (device language)", then each language by its **native name** (English, Italiano, Français, Español), so it is readable whatever the current language.
+- The choice is stored in `localStorage` (same try/catch pattern as the theme). With "Automatic" the app keeps following the device language (re-evaluated on each launch and on the `languagechange` event).
+- Switching language applies **immediately**, without reload, and updates `<html lang>`.
 
-Account/login, sincronizzazione cloud, condivisione sociale, timer di recupero tra serie, libreria predefinita di esercizi, notifiche push, più utenti. (Possibili evoluzioni: timer recupero, note per sessione, serie×ripetizioni strutturate, sync.)
+### 6.3 Implementation
+- Library: **`i18next` + `react-i18next`**, with locale files `src/locales/{en,it,fr,es}.ts` bundled with the app (they are small; no network at runtime).
+- **No hardcoded user-visible string** in components: everything goes through `t('key')`. This includes `aria-label`s, toasts, confirmation dialogs, placeholders and empty states.
+- `en.ts` is the source of truth and defines the key type; the other locales must be typed against it so that a missing key is a **compile error**.
+- **Plurals** use i18next plural rules (e.g. "1 exercise" / "2 exercises"). Note that French treats 0 as singular.
+- **Dates, numbers and durations** are formatted with `Intl` using the active locale (replace the fixed `it-IT` currently used). The displayed decimal separator follows the locale; **parsing keeps accepting both comma and dot**.
+- The `<title>` and the PWA manifest `name` are **not** localized: the app name "GymTracker" is the same everywhere. The manifest `description` stays in English.
+- **User content is never translated**: day names, exercise texts and units are stored exactly as typed.
+- Technical output stays language-neutral: backup file name `gymtracker-backup-YYYY-MM-DD.json` and the JSON format do not depend on the language.
+- The backup/import format and the database schema are **unchanged** by this feature (`schemaVersion` stays 1, no Dexie migration).
 
-## 8. Piano di implementazione suggerito
+### 6.4 Tests
+- Unit test: every locale has exactly the same keys as `en` and valid plural forms.
+- Unit test: language detection (`it-IT` → `it`, `pt-BR` → `en`, `fr` first in a list `['pt','fr']` → `fr`, manual override beats automatic).
+- Unit test: locale-aware formatting helpers (date, number, duration).
 
-1. Scaffold Vite + React + TS + Tailwind + PWA plugin, routing con 3 tab, tema.
-2. Livello DB Dexie + repository + test.
-3. CRUD Giornate/Esercizi (tab Allenamenti) con +/− e riordino.
-4. Modalità esecuzione con snapshot, timer, wake lock, ripresa sessione, riepilogo.
-5. Report con filtri e grafici.
-6. Impostazioni: export/import, tema, cancellazione.
-7. Icone, manifest, test offline, README con deploy e installazione Android/iOS.
+### 6.5 Acceptance criteria
+- [ ] On a phone set to Italian/French/Spanish, a fresh install starts in that language; with any other language it starts in English.
+- [ ] Settings → Language offers Automatic, English, Italiano, Français, Español, and applies the choice immediately and persistently.
+- [ ] Choosing "Automatic" again returns to following the device language.
+- [ ] No screen, dialog, toast or accessibility label shows a string in the wrong language or a raw key.
+- [ ] Plurals are correct in all four languages (e.g. "0/1/2 exercises").
+- [ ] Dates and the decimal separator follow the selected language; typing `2,5` or `2.5` always works.
+- [ ] Day and exercise names typed by the user are not altered when the language changes.
+- [ ] An export made in one language imports correctly in any other.
 
-## 9. Criteri di accettazione
+## 7. Non-functional requirements
 
-- [ ] Posso creare, rinominare, riordinare, duplicare ed eliminare giornate; idem per gli esercizi al loro interno.
-- [ ] Posso aumentare/diminuire il valore di un esercizio con +/− e da tastiera.
-- [ ] Avviando una giornata vedo la checklist; spunto gli esercizi; chiudere e riaprire l'app non perde la sessione.
-- [ ] Cambiare un valore in sessione lo aggiorna anche nella giornata.
-- [ ] Dopo ≥2 sessioni completate il Report mostra il grafico per esercizio; il filtro per giornata funziona.
-- [ ] Eliminare un esercizio/giornata non cancella lo storico nel Report.
-- [ ] Export → cancellazione dati → Import ripristina tutto identico.
-- [ ] L'app si installa da Home Screen su Android (Chrome) e iPhone (Safari) e funziona in modalità aereo.
+- Works 100% offline; no network calls at runtime, no tracking/analytics.
+- Start-up < 2 s on a mid-range phone; small initial bundle (code-split the Report page/charts).
+- Robust persistence: all writes are transactional; no data loss on abrupt closing.
+- Schema migrations via Dexie versioning.
+- Strict TypeScript; folder structure: `src/db`, `src/features/{days,session,report,settings}`, `src/components`, `src/lib`, `src/locales` (from v1.1.0).
+- Unit tests (Vitest) for: session snapshot logic, report statistics, export/import. A Playwright E2E smoke test of the flow (create day → add exercise → start → check → finish → see report) is planned but **not yet implemented**.
+
+## 8. Out of scope (for now)
+
+Accounts/login, cloud sync, social sharing, rest timers between sets, predefined exercise library, push notifications, multiple users, drag & drop reordering, right-to-left languages, languages beyond the four above. (Possible evolutions: rest timer, per-session notes, structured sets×reps, sync, more languages.)
+
+## 9. Acceptance criteria (v1.0.0)
+
+- [x] Days can be created, renamed, reordered, duplicated and deleted; same for the exercises inside them.
+- [x] An exercise value can be increased/decreased with +/− and typed from the keyboard.
+- [x] Starting a day shows the checklist; exercises can be checked; closing and reopening the app does not lose the session.
+- [x] Changing a value during a session also updates it in the day.
+- [x] After ≥ 2 completed sessions the Report shows the per-exercise chart; the day filter works.
+- [x] Deleting an exercise/day does not delete the history in the Report.
+- [x] Export → delete data → Import restores everything identically.
+- [ ] The app installs from the Home Screen on Android (Chrome) and iPhone (Safari) and works in airplane mode (to be verified on real devices).

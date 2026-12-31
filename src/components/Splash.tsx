@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 const DURATION = 3000;
 
-/** Logo pulsante all'avvio per 3 secondi. Tocca per saltare. */
+/** Pulsing logo on launch for 3 seconds. Tap to skip. */
 export default function Splash() {
   const [phase, setPhase] = useState<'show' | 'fade' | 'gone'>('show');
   useEffect(() => {

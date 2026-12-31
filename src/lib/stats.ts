@@ -11,14 +11,14 @@ export interface Summary { sessions: number; perWeek: number; streakWeeks: numbe
 export interface Report { summary: Summary; groups: DayGroup[] }
 
 const DAY = 86400000;
-/** Lunedì 00:00 locale della settimana di t, come numero (epoch ms). */
+/** Local Monday 00:00 of the week containing t, as epoch ms. */
 export function weekStart(t: number): number {
   const d = new Date(t);
   const dow = (d.getDay() + 6) % 7;
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow).getTime();
 }
 
-/** Settimane consecutive con >=1 sessione, contando all'indietro da questa (o dalla scorsa se questa è ancora vuota). */
+/** Consecutive weeks with >=1 session, counting back from this week (or last week if this one is still empty). */
 export function streakWeeks(times: number[], now = Date.now()): number {
   const weeks = new Set(times.map(weekStart));
   let w = weekStart(now);

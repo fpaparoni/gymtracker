@@ -56,7 +56,7 @@ export default function ReportPage() {
     });
   }, [raw, dayId, period]);
 
-  // Filtro: giornate esistenti + giornate eliminate presenti nello storico
+  // Filter: existing days + deleted days still present in the history
   const filterDays = useMemo(() => {
     if (!raw) return [];
     const m = new Map(raw.days.map((d) => [d.id, d.name]));

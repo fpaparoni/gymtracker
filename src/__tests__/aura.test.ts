@@ -17,8 +17,8 @@ async function setup() {
   return { day, sq, lp };
 }
 
-describe('sessione', () => {
-  it('crea snapshot e non duplica sessioni attive', async () => {
+describe('session', () => {
+  it('creates a snapshot and does not duplicate active sessions', async () => {
     const { day } = await setup();
     const s = await repo.startSession(day.id);
     const s2 = await repo.startSession(day.id);
@@ -27,7 +27,7 @@ describe('sessione', () => {
     expect(items.map((i) => i.textSnapshot)).toEqual(['Squat', 'Leg press']);
   });
 
-  it('cambiare valore in sessione aggiorna esercizio e snapshot', async () => {
+  it('changing a value in a session updates exercise and snapshot', async () => {
     const { day, sq } = await setup();
     const s = await repo.startSession(day.id);
     const [it] = await db.sessionItems.where('sessionId').equals(s.id).sortBy('order');
@@ -36,7 +36,7 @@ describe('sessione', () => {
     expect((await db.sessionItems.get(it.id))!.valueSnapshot).toBe(62.5);
   });
 
-  it('modificare l\'esercizio dopo non altera lo storico; eliminare giornata preserva sessioni', async () => {
+  it('editing an exercise later does not alter history; deleting a day keeps sessions', async () => {
     const { day, sq } = await setup();
     const s = await repo.startSession(day.id);
     const items = await db.sessionItems.where('sessionId').equals(s.id).toArray();
@@ -49,7 +49,7 @@ describe('sessione', () => {
     expect(r.groups[0].exercises.find((e) => e.text === 'Squat')!.last).toBe(60);
   });
 
-  it('undo eliminazione giornata', async () => {
+  it('undo day deletion', async () => {
     const { day } = await setup();
     const snap = await repo.deleteDay(day.id);
     expect(await db.exercises.count()).toBe(0);
@@ -59,7 +59,7 @@ describe('sessione', () => {
 });
 
 describe('report', () => {
-  it('serie, delta, filtro e solo completate', async () => {
+  it('series, delta, filter and completed-only', async () => {
     const { day, sq } = await setup();
     for (const v of [60, 62.5, 65]) {
       const s = await repo.startSession(day.id);
@@ -81,8 +81,8 @@ describe('report', () => {
     expect(buildReport(sessions, items, new Map(), { dayId: 'altro' }).groups).toEqual([]);
   });
 
-  it('streak settimanale', () => {
-    const now = new Date(2026, 5, 17).getTime(); // mercoledì
+  it('weekly streak', () => {
+    const now = new Date(2026, 5, 17).getTime(); // Wednesday
     const w = (d: number) => now - d * 86400000;
     expect(streakWeeks([w(0), w(7), w(14)], now)).toBe(3);
     expect(streakWeeks([w(7), w(14)], now)).toBe(2);
@@ -102,13 +102,13 @@ describe('export/import', () => {
     await repo.importAll(dump);
     expect(await repo.exportAll()).toEqual({ ...dump, exportedAt: expect.any(Number) });
   });
-  it('rifiuta file non validi', async () => {
+  it('rejects invalid files', async () => {
     await expect(repo.importAll({ foo: 1 })).rejects.toThrow();
   });
 });
 
 describe('util', () => {
-  it('parseNum accetta virgola', () => {
+  it('parseNum accepts a comma', () => {
     expect(parseNum('2,5')).toBe(2.5);
     expect(parseNum('')).toBeNull();
     expect(parseNum('-1')).toBeNull();

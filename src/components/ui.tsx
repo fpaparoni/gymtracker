@@ -85,7 +85,7 @@ export function Menu({ items }: { items: { label: string; onClick: () => void; d
   );
 }
 
-// ---------- Stepper valore ----------
+// ---------- Value stepper ----------
 import { fmt, parseNum } from '../lib/util';
 export function ValueStepper({ value, step, unit, onChange }: {
   value: number; step: number; unit?: string; onChange: (v: number) => void;

@@ -3,13 +3,13 @@ export const uid = (): string =>
     ? crypto.randomUUID()
     : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
-/** Accetta la virgola come separatore decimale. Ritorna null se non valido. */
+/** Accepts a comma as decimal separator. Returns null if invalid. */
 export function parseNum(s: string): number | null {
   const n = Number(s.trim().replace(',', '.'));
   return s.trim() !== '' && Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-/** Evita errori di floating point (es. 0.1+0.2). */
+/** Avoids floating point errors (e.g. 0.1+0.2). */
 export const round = (n: number): number => Math.round(n * 1000) / 1000;
 
 export const fmt = (n: number): string => String(round(n)).replace('.', ',');
