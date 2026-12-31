@@ -4,7 +4,10 @@ Offline-first PWA to track gym workouts. The full specification is in `SPEC.md` 
 
 ## Language policy
 - **Everything in the repository is written in English**: code comments, docs (README, SPEC, this file), commit messages, changelog, release notes, issue/PR text.
-- The only non-English content is localized UI text. Until i18n ships (v1.1.0, SPEC section 6) the UI strings are Italian; once it ships, no user-visible string may be hardcoded in a component: use `t('key')` and add the key to all four locales (`en`, `it`, `fr`, `es`), with `en` as the source.
+- The only non-English content is localized UI text in `src/locales/`. No user-visible string may be hardcoded in a component (this includes `aria-label`s, toasts, placeholders and error messages): use `t('key')`.
+- When adding a string, add the key to `en.ts` first, then to `it.ts`, `fr.ts` and `es.ts` (a missing key is a compile error; `npm test` also checks key and placeholder parity). Plurals use `_one` / `_other` keys.
+- Use `fmt`, `fmtDate`, `fmtDateFull` from `src/lib/util.ts` for numbers and dates so they follow the active language. `parseNum` must keep accepting both comma and dot.
+- User content (day and exercise names) is never translated.
 - Commit messages: English, imperative mood, short subject line (e.g. "Add language selector").
 
 ## Commands
@@ -16,6 +19,7 @@ Offline-first PWA to track gym workouts. The full specification is in `SPEC.md` 
 ## Architecture
 - `src/db/`: Dexie (IndexedDB). **All writes go through `src/db/repo.ts`**; never call `db.*.put/add` from the UI.
 - `src/lib/stats.ts`: pure Report logic (tested).
+- `src/lib/i18n.ts`: language detection, preference (`localStorage`) and i18next setup; `src/locales/`: one typed file per language.
 - `src/features/{days,session,report,settings}`: one folder per tab/area.
 - `src/components/`: shared UI (Modal, Confirm, Toast, ValueStepper, forms, Splash).
 - Routing: `HashRouter` (works on static hosting in a subfolder). Do not switch to BrowserRouter.
@@ -31,7 +35,7 @@ Offline-first PWA to track gym workouts. The full specification is in `SPEC.md` 
 
 ## Releases
 - Semantic Versioning. For each release: bump `version` in `package.json`, update `CHANGELOG.md` (move items from Unreleased), create an annotated git tag `vX.Y.Z`, and optionally a GitHub release with English notes.
-- Do not hardcode the version in the UI; read it from `package.json`.
+- The version shown in the UI is read from `package.json` (`__APP_VERSION__`); never hardcode it.
 
 ## Deploy
 Push to `main` -> GitHub Actions (`.github/workflows/deploy.yml`) runs tests + build and publishes to GitHub Pages: https://fpaparoni.github.io/gymtracker/

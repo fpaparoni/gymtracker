@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db';
@@ -6,9 +7,9 @@ import * as repo from '../../db/repo';
 import { Confirm, Empty, Header, Menu, useToast } from '../../components/ui';
 import { NameForm } from '../../components/forms';
 import { fmtDateFull } from '../../lib/util';
-import { T } from '../../lib/strings';
 
 export default function DaysPage() {
+  const { t } = useTranslation();
   const nav = useNavigate();
   const toast = useToast();
   const data = useLiveQuery(async () => {
@@ -31,9 +32,9 @@ export default function DaysPage() {
 
   return (
     <>
-      <Header title="Allenamenti" right={<button className="icon-btn" aria-label="Impostazioni" onClick={() => nav('/settings')}>⚙️</button>} />
+      <Header title={t('days.title')} right={<button className="icon-btn" aria-label={t('settings.title')} onClick={() => nav('/settings')}>⚙️</button>} />
       <div className="px-4 pb-4 space-y-3">
-        {data && data.length === 0 && <Empty>{T.emptyDays}</Empty>}
+        {data && data.length === 0 && <Empty>{t('days.empty')}</Empty>}
         {data?.map(({ d, n, last }, i) => (
           <div key={d.id} className="card p-4" role="button" tabIndex={0}
             onClick={() => nav(`/day/${d.id}`)} onKeyDown={(e) => e.key === 'Enter' && nav(`/day/${d.id}`)}>
@@ -41,36 +42,36 @@ export default function DaysPage() {
               <div className="flex-1 min-w-0">
                 <div className="font-semibold text-lg truncate">{d.name}</div>
                 <div className="text-sm text-slate-500">
-                  {n} {n === 1 ? 'esercizio' : 'esercizi'}{last > 0 && ` · ultima volta ${fmtDateFull(last)}`}
+                  {t('days.exerciseCount', { count: n })}{last > 0 && ` · ${t('days.lastTime', { date: fmtDateFull(last) })}`}
                 </div>
               </div>
               <Menu items={[
-                { label: 'Rinomina', onClick: () => setRenaming(d.id) },
-                { label: 'Duplica', onClick: () => repo.duplicateDay(d.id) },
-                ...(i > 0 ? [{ label: 'Sposta su', onClick: () => repo.moveDay(d.id, -1) }] : []),
-                ...(i < data.length - 1 ? [{ label: 'Sposta giù', onClick: () => repo.moveDay(d.id, 1) }] : []),
-                { label: 'Elimina', danger: true, onClick: () => setDeleting(d.id) },
+                { label: t('days.rename'), onClick: () => setRenaming(d.id) },
+                { label: t('days.duplicate'), onClick: () => repo.duplicateDay(d.id, t('days.copySuffix')) },
+                ...(i > 0 ? [{ label: t('days.moveUp'), onClick: () => repo.moveDay(d.id, -1) }] : []),
+                ...(i < data.length - 1 ? [{ label: t('days.moveDown'), onClick: () => repo.moveDay(d.id, 1) }] : []),
+                { label: t('common.delete'), danger: true, onClick: () => setDeleting(d.id) },
               ]} />
             </div>
             <button className="btn-primary w-full mt-3" disabled={n === 0}
-              onClick={(e) => { e.stopPropagation(); start(d.id); }}>▶ Avvia</button>
+              onClick={(e) => { e.stopPropagation(); start(d.id); }}>{t('days.start')}</button>
           </div>
         ))}
       </div>
-      <button aria-label="Nuova giornata" onClick={() => setCreating(true)}
+      <button aria-label={t('days.newDay')} onClick={() => setCreating(true)}
         className="fixed right-5 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] w-14 h-14 rounded-full bg-aura text-white text-3xl shadow-lg active:scale-95">+</button>
 
-      {creating && <NameForm title="Nuova giornata" onClose={() => setCreating(false)}
+      {creating && <NameForm title={t('days.newDay')} onClose={() => setCreating(false)}
         onSave={async (name) => { setCreating(false); const d = await repo.createDay(name); nav(`/day/${d.id}`); }} />}
-      {renaming && <NameForm title="Rinomina giornata" initial={data?.find((x) => x.d.id === renaming)?.d.name}
+      {renaming && <NameForm title={t('days.renameDay')} initial={data?.find((x) => x.d.id === renaming)?.d.name}
         onClose={() => setRenaming(null)} onSave={(n) => { repo.renameDay(renaming, n); setRenaming(null); }} />}
-      {deleting && <Confirm danger title="Eliminare la giornata?" confirmLabel="Elimina"
-        message="Verranno eliminati anche i suoi esercizi. Lo storico dei report resta."
+      {deleting && <Confirm danger title={t('days.deleteTitle')} confirmLabel={t('common.delete')}
+        message={t('days.deleteMessage')}
         onCancel={() => setDeleting(null)}
         onConfirm={async () => {
           const id = deleting; setDeleting(null);
           const snap = await repo.deleteDay(id);
-          if (snap) toast({ message: 'Giornata eliminata', undo: () => repo.restoreDay(snap) });
+          if (snap) toast({ message: t('days.deleted'), undo: () => repo.restoreDay(snap) });
         }} />}
     </>
   );

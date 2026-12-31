@@ -78,7 +78,7 @@ export function buildReport(
       });
     }
     exercises.sort((a, b) => a.text.localeCompare(b.text, 'it'));
-    const named = dayNames.get(dayId) ?? [...byId.values()].filter((s) => s.dayId === dayId).sort((a, b) => b.startedAt - a.startedAt)[0]?.dayNameSnapshot ?? 'Giornata eliminata';
+    const named = dayNames.get(dayId) ?? [...byId.values()].filter((s) => s.dayId === dayId).sort((a, b) => b.startedAt - a.startedAt)[0]?.dayNameSnapshot ?? '';
     groups.push({ dayId, dayName: named, exercises });
   }
   groups.sort((a, b) => a.dayName.localeCompare(b.dayName, 'it'));

@@ -2,7 +2,7 @@
 
 > This document is meant to be given as input to an AI developer. Implement everything described here; where something is ambiguous, pick the simplest solution and note it in `DECISIONS.md`.
 >
-> **Status:** v1.0.0 is released (UI in Italian only). Section 6 (Internationalization) is specified for **v1.1.0** and is not implemented yet.
+> **Status:** v1.1.0 is released: the UI is available in English, Italian, French and Spanish (section 6).
 
 ## 1. Goal
 
@@ -135,7 +135,7 @@ Rules:
 ### 4.4 Settings (gear icon in the header)
 - **Export data** (JSON, file download / Web Share API) and **Import data** (with confirmation: replaces everything). Essential as a backup, since data lives only on the device. The JSON includes `app: "GymTracker"` and `schemaVersion`.
 - Theme: light / dark / system.
-- Language (from v1.1.0, see section 6).
+- Language (see section 6).
 - "Delete all data" (double confirmation).
 - App version, read from `package.json` (not hardcoded).
 - Show the date of the last backup.
@@ -149,7 +149,7 @@ Rules:
 - Numeric inputs: `inputmode="decimal"`; accept both comma and dot as decimal separator.
 - No heavy animations; short transitions (< 200 ms).
 
-## 6. Internationalization (i18n) — planned for v1.1.0
+## 6. Internationalization (i18n) — implemented in v1.1.0
 
 ### 6.1 Supported languages
 - **English (`en`)**, **Italian (`it`)**, **French (`fr`)**, **Spanish (`es`)**.
@@ -179,14 +179,16 @@ Rules:
 - Unit test: locale-aware formatting helpers (date, number, duration).
 
 ### 6.5 Acceptance criteria
-- [ ] On a phone set to Italian/French/Spanish, a fresh install starts in that language; with any other language it starts in English.
-- [ ] Settings → Language offers Automatic, English, Italiano, Français, Español, and applies the choice immediately and persistently.
-- [ ] Choosing "Automatic" again returns to following the device language.
-- [ ] No screen, dialog, toast or accessibility label shows a string in the wrong language or a raw key.
-- [ ] Plurals are correct in all four languages (e.g. "0/1/2 exercises").
-- [ ] Dates and the decimal separator follow the selected language; typing `2,5` or `2.5` always works.
-- [ ] Day and exercise names typed by the user are not altered when the language changes.
-- [ ] An export made in one language imports correctly in any other.
+
+*Verified in desktop Chromium with emulated device languages (it, fr, es, pt) and by unit tests; not yet verified on real phones.*
+- [x] On a phone set to Italian/French/Spanish, a fresh install starts in that language; with any other language it starts in English.
+- [x] Settings → Language offers Automatic, English, Italiano, Français, Español, and applies the choice immediately and persistently.
+- [x] Choosing "Automatic" again returns to following the device language.
+- [x] No screen, dialog, toast or accessibility label shows a string in the wrong language or a raw key.
+- [x] Plurals are correct in all four languages (e.g. "0/1/2 exercises").
+- [x] Dates and the decimal separator follow the selected language; typing `2,5` or `2.5` always works.
+- [x] Day and exercise names typed by the user are not altered when the language changes.
+- [x] An export made in one language imports correctly in any other.
 
 ## 7. Non-functional requirements
 
@@ -194,7 +196,7 @@ Rules:
 - Start-up < 2 s on a mid-range phone; small initial bundle (code-split the Report page/charts).
 - Robust persistence: all writes are transactional; no data loss on abrupt closing.
 - Schema migrations via Dexie versioning.
-- Strict TypeScript; folder structure: `src/db`, `src/features/{days,session,report,settings}`, `src/components`, `src/lib`, `src/locales` (from v1.1.0).
+- Strict TypeScript; folder structure: `src/db`, `src/features/{days,session,report,settings}`, `src/components`, `src/lib`, `src/locales`.
 - Unit tests (Vitest) for: session snapshot logic, report statistics, export/import. A Playwright E2E smoke test of the flow (create day → add exercise → start → check → finish → see report) is planned but **not yet implemented**.
 
 ## 8. Out of scope (for now)

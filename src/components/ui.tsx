@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 
 // ---------- Modal ----------
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -19,15 +20,16 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 
 // ---------- Confirm ----------
-export function Confirm({ title, message, confirmLabel = 'Conferma', danger, onConfirm, onCancel }: {
+export function Confirm({ title, message, confirmLabel, danger, onConfirm, onCancel }: {
   title: string; message?: string; confirmLabel?: string; danger?: boolean; onConfirm: () => void; onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Modal title={title} onClose={onCancel}>
       {message && <p className="mb-5 text-slate-600 dark:text-slate-300">{message}</p>}
       <div className="flex gap-3">
-        <button className="btn-ghost flex-1" onClick={onCancel}>Annulla</button>
-        <button className={(danger ? 'btn-danger' : 'btn-primary') + ' flex-1'} onClick={onConfirm}>{confirmLabel}</button>
+        <button className="btn-ghost flex-1" onClick={onCancel}>{t('common.cancel')}</button>
+        <button className={(danger ? 'btn-danger' : 'btn-primary') + ' flex-1'} onClick={onConfirm}>{confirmLabel ?? t('common.confirm')}</button>
       </div>
     </Modal>
   );
@@ -39,6 +41,7 @@ const ToastCtx = createContext<(t: ToastOpts) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const { t: tr } = useTranslation();
   const [t, setT] = useState<ToastOpts | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const show = useCallback((o: ToastOpts) => {
@@ -55,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <span>{t.message}</span>
             {t.undo && (
               <button className="font-semibold text-indigo-300 dark:text-indigo-600 min-h-[32px]"
-                onClick={() => { t.undo!(); setT(null); }}>Annulla</button>
+                onClick={() => { t.undo!(); setT(null); }}>{tr('common.undo')}</button>
             )}
           </div>
         </div>
@@ -66,10 +69,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 // ---------- Menu ⋯ ----------
 export function Menu({ items }: { items: { label: string; onClick: () => void; danger?: boolean }[] }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      <button className="icon-btn" aria-label="Altre azioni" onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>⋯</button>
+      <button className="icon-btn" aria-label={t('common.moreActions')} onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>⋯</button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
@@ -90,6 +94,7 @@ import { fmt, parseNum } from '../lib/util';
 export function ValueStepper({ value, step, unit, onChange }: {
   value: number; step: number; unit?: string; onChange: (v: number) => void;
 }) {
+  const { t } = useTranslation();
   const [edit, setEdit] = useState(false);
   const [txt, setTxt] = useState('');
   const commit = () => {
@@ -99,18 +104,18 @@ export function ValueStepper({ value, step, unit, onChange }: {
   };
   return (
     <div className="flex items-center gap-1 shrink-0">
-      <button className="icon-btn bg-slate-200 dark:bg-white/10 text-xl" aria-label="Diminuisci"
+      <button className="icon-btn bg-slate-200 dark:bg-white/10 text-xl" aria-label={t('common.decrease')}
         onClick={() => onChange(Math.max(0, value - step))}>−</button>
       {edit ? (
         <input autoFocus inputMode="decimal" className="input !w-20 text-center" value={txt}
           onChange={(e) => setTxt(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && commit()} />
       ) : (
         <button className="min-w-[4rem] min-h-[44px] px-1 text-center font-semibold tabular-nums"
-          aria-label="Modifica valore" onClick={() => { setTxt(fmt(value)); setEdit(true); }}>
+          aria-label={t('common.editValue')} onClick={() => { setTxt(fmt(value)); setEdit(true); }}>
           {fmt(value)}{unit && <span className="text-xs font-normal text-slate-500 ml-0.5">{unit}</span>}
         </button>
       )}
-      <button className="icon-btn bg-slate-200 dark:bg-white/10 text-xl" aria-label="Aumenta"
+      <button className="icon-btn bg-slate-200 dark:bg-white/10 text-xl" aria-label={t('common.increase')}
         onClick={() => onChange(value + step)}>+</button>
     </div>
   );
@@ -121,9 +126,10 @@ export function Empty({ children }: { children: ReactNode }) {
 }
 
 export function Header({ title, back, right }: { title: string; back?: () => void; right?: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <header className="sticky top-0 z-30 flex items-center gap-1 px-3 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 bg-slate-50/90 dark:bg-[#0f0f17]/90 backdrop-blur">
-      {back && <button className="icon-btn text-xl" aria-label="Indietro" onClick={back}>‹</button>}
+      {back && <button className="icon-btn text-xl" aria-label={t('common.back')} onClick={back}>‹</button>}
       <h1 className="flex-1 text-xl font-bold truncate px-1">{title}</h1>
       {right}
     </header>

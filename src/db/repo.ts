@@ -15,12 +15,12 @@ export async function createDay(name: string): Promise<Day> {
 }
 export const renameDay = (id: string, name: string) => _db.days.update(id, { name: name.trim() });
 
-export async function duplicateDay(id: string): Promise<void> {
+export async function duplicateDay(id: string, copySuffix = '(copy)'): Promise<void> {
   await _db.transaction('rw', _db.days, _db.exercises, async () => {
     const src = await _db.days.get(id);
     if (!src) return;
     const last = await _db.days.orderBy('order').last();
-    const copy: Day = { id: uid(), name: `${src.name} (copia)`, order: (last?.order ?? -1) + 1, createdAt: Date.now() };
+    const copy: Day = { id: uid(), name: `${src.name} ${copySuffix}`, order: (last?.order ?? -1) + 1, createdAt: Date.now() };
     await _db.days.add(copy);
     const exs = await _db.exercises.where('dayId').equals(id).sortBy('order');
     await _db.exercises.bulkAdd(exs.map((e) => ({ ...e, id: uid(), dayId: copy.id, createdAt: Date.now() })));
@@ -99,7 +99,7 @@ export async function startSession(dayId: string): Promise<Session> {
     const active = await getActiveSession();
     if (active) return active;
     const day = await _db.days.get(dayId);
-    if (!day) throw new Error('Giornata inesistente');
+    if (!day) throw new Error('DAY_NOT_FOUND');
     const exs = await _db.exercises.where('dayId').equals(dayId).sortBy('order');
     const s: Session = { id: uid(), dayId, dayNameSnapshot: day.name, startedAt: Date.now(), status: 'in_progress' };
     await _db.sessions.add(s);
@@ -151,9 +151,9 @@ export async function exportAll(): Promise<ExportFile> {
 
 export function validateExport(x: unknown): ExportFile {
   const f = x as Partial<ExportFile>;
-  if (!f || f.app !== 'GymTracker' || f.schemaVersion !== 1) throw new Error('File non valido (non è un backup di GymTracker)');
+  if (!f || f.app !== 'GymTracker' || f.schemaVersion !== 1) throw new Error('INVALID_BACKUP');
   for (const k of ['days', 'exercises', 'sessions', 'sessionItems'] as const)
-    if (!Array.isArray(f[k])) throw new Error(`File non valido: manca "${k}"`);
+    if (!Array.isArray(f[k])) throw new Error('INVALID_BACKUP');
   return f as ExportFile;
 }
 

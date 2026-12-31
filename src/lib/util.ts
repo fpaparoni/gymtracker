@@ -12,13 +12,20 @@ export function parseNum(s: string): number | null {
 /** Avoids floating point errors (e.g. 0.1+0.2). */
 export const round = (n: number): number => Math.round(n * 1000) / 1000;
 
-export const fmt = (n: number): string => String(round(n)).replace('.', ',');
+let locale = 'en';
+/** Active UI locale used by the formatting helpers (set by lib/i18n.ts). */
+export const setLocale = (l: string) => { locale = l; };
+export const getLocale = () => locale;
+
+/** Locale-aware number (decimal separator follows the language; no digit grouping, so it stays editable). */
+export const fmt = (n: number): string =>
+  new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false }).format(round(n));
 
 export const fmtDate = (t: number): string =>
-  new Date(t).toLocaleDateString('it-IT', { day: '2-digit', month: 'short' });
+  new Date(t).toLocaleDateString(locale, { day: '2-digit', month: 'short' });
 
 export const fmtDateFull = (t: number): string =>
-  new Date(t).toLocaleDateString('it-IT', { day: '2-digit', month: 'short', year: 'numeric' });
+  new Date(t).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' });
 
 export function fmtDuration(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000));

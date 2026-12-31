@@ -28,8 +28,8 @@ Settings → Export data (JSON). Import restores it. Data never leaves the devic
 ## Notes
 - Reordering uses "Move up/down" in the ⋯ menu (no drag & drop in v1).
 - Wake Lock and vibration depend on browser support (vibration does not exist on iOS).
-- The UI is currently Italian only. English, Italian, French and Spanish are planned for v1.1.0 (see SPEC section 6).
+- The UI is available in English, Italian, French and Spanish. It starts in the device language (English if unsupported) and can be changed in Settings → Language (see SPEC section 6).
 
 ## Project conventions
-- Everything in this repository (code comments, docs, commit messages, changelog, release notes) is written in **English**. The only exception is the user-facing UI text, which is localized (see SPEC section 6).
+- Everything in this repository (code comments, docs, commit messages, changelog, release notes) is written in **English**. The only exception is the localized UI text in `src/locales/`.
 - Versioning follows [Semantic Versioning](https://semver.org/); changes are listed in [`CHANGELOG.md`](CHANGELOG.md).

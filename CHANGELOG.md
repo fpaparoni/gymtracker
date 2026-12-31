@@ -6,12 +6,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Planned
-- Multi-language support (English, Italian, French, Spanish) with the device language as default and a manual override in Settings (target: 1.1.0). See SPEC section 6.
+## [1.1.0] - 2026-12-31
+
+### Added
+- Multi-language UI: English, Italian, French and Spanish. The app starts in the device language (falling back to English) and follows it while set to "Automatic".
+- Language selector in Settings (Automatic or a specific language, shown by native name); the change applies immediately and is remembered.
+- Locale-aware dates and decimal separators; typing either `2,5` or `2.5` always works.
+- Correct plural forms in all languages (including French, where 0 is singular).
+- Unit tests for locale key/placeholder/plural parity, language detection and formatting.
 
 ### Changed
-- Specification, README, `AGENTS.md` and all project documentation are now written in English.
-- Specification extended with an Internationalization section and its acceptance criteria.
+- All user-visible strings moved to typed locale files in `src/locales/` (`en` is the source; a missing key in another locale is a compile error).
+- The app version shown in Settings is now read from `package.json`.
+- Specification, README, `AGENTS.md`, code comments and test names are now written in English.
+- Duplicated days get a localized "(copy)" suffix.
 
 ## [1.0.0] - 2026-12-31
 

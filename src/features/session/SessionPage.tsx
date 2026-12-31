@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db';
@@ -8,6 +9,7 @@ import { fmt, fmtDuration } from '../../lib/util';
 import { useWakeLock } from './useWakeLock';
 
 export default function SessionPage() {
+  const { t } = useTranslation();
   const { id = '' } = useParams();
   const nav = useNavigate();
   const session = useLiveQuery(() => db.sessions.get(id), [id]);
@@ -23,9 +25,9 @@ export default function SessionPage() {
   }, [active]);
 
   if (session === undefined || items === undefined) return null;
-  if (!session) return (<><Header title="Sessione" back={() => nav('/run')} /><Empty>Sessione non trovata.</Empty></>);
+  if (!session) return (<><Header title={t('session.title')} back={() => nav('/run')} /><Empty>{t('session.notFound')}</Empty></>);
   if (session.status === 'completed') return <Summary sessionId={id} />;
-  if (session.status === 'abandoned') return (<><Header title="Sessione" back={() => nav('/run')} /><Empty>Sessione abbandonata.</Empty></>);
+  if (session.status === 'abandoned') return (<><Header title={t('session.title')} back={() => nav('/run')} /><Empty>{t('session.abandoned')}</Empty></>);
 
   const done = items.filter((i) => i.done).length;
   const pct = items.length ? (done / items.length) * 100 : 0;
@@ -59,19 +61,20 @@ export default function SessionPage() {
           </div>
         ))}
         <div className="flex gap-3 pt-3">
-          <button className="btn-ghost flex-1" onClick={() => setConfirm('abandon')}>Abbandona</button>
-          <button className="btn-primary flex-1" onClick={() => (done === items.length ? finish() : setConfirm('finish'))}>Termina</button>
+          <button className="btn-ghost flex-1" onClick={() => setConfirm('abandon')}>{t('session.abandon')}</button>
+          <button className="btn-primary flex-1" onClick={() => (done === items.length ? finish() : setConfirm('finish'))}>{t('session.finish')}</button>
         </div>
       </div>
-      {confirm === 'finish' && <Confirm title="Terminare l'allenamento?" message={`Hai completato ${done} esercizi su ${items.length}.`}
-        confirmLabel="Termina comunque" onCancel={() => setConfirm(null)} onConfirm={finish} />}
-      {confirm === 'abandon' && <Confirm danger title="Abbandonare la sessione?" message="Non verrà conteggiata nel report."
-        confirmLabel="Abbandona" onCancel={() => setConfirm(null)} onConfirm={abandon} />}
+      {confirm === 'finish' && <Confirm title={t('session.finishTitle')} message={t('session.finishMessage', { done, total: items.length })}
+        confirmLabel={t('session.finishAnyway')} onCancel={() => setConfirm(null)} onConfirm={finish} />}
+      {confirm === 'abandon' && <Confirm danger title={t('session.abandonTitle')} message={t('session.abandonMessage')}
+        confirmLabel={t('session.abandon')} onCancel={() => setConfirm(null)} onConfirm={abandon} />}
     </>
   );
 }
 
 function Summary({ sessionId }: { sessionId: string }) {
+  const { t } = useTranslation();
   const nav = useNavigate();
   const data = useLiveQuery(async () => {
     const s = (await db.sessions.get(sessionId))!;
@@ -84,19 +87,19 @@ function Summary({ sessionId }: { sessionId: string }) {
   const up = done.filter((i) => prev.has(i.exerciseId) && i.valueSnapshot > prev.get(i.exerciseId)!);
   return (
     <>
-      <Header title="Riepilogo" />
+      <Header title={t('summary.title')} />
       <div className="px-4 space-y-4 pb-6">
         <div className="card p-5 text-center">
           <div className="text-4xl">🎉</div>
           <div className="font-semibold text-lg mt-1">{s.dayNameSnapshot}</div>
           <div className="grid grid-cols-2 gap-3 mt-4">
-            <div><div className="text-2xl font-bold">{fmtDuration((s.endedAt ?? s.startedAt) - s.startedAt)}</div><div className="text-sm text-slate-500">Durata</div></div>
-            <div><div className="text-2xl font-bold">{done.length}/{items.length}</div><div className="text-sm text-slate-500">Completati</div></div>
+            <div><div className="text-2xl font-bold">{fmtDuration((s.endedAt ?? s.startedAt) - s.startedAt)}</div><div className="text-sm text-slate-500">{t('summary.duration')}</div></div>
+            <div><div className="text-2xl font-bold">{done.length}/{items.length}</div><div className="text-sm text-slate-500">{t('summary.completed')}</div></div>
           </div>
         </div>
         {up.length > 0 && (
           <div className="card p-4">
-            <h2 className="font-semibold mb-2">Valori aumentati 📈</h2>
+            <h2 className="font-semibold mb-2">{t('summary.increased')} 📈</h2>
             <ul className="space-y-1">
               {up.map((i) => (
                 <li key={i.id} className="flex justify-between gap-3">
@@ -108,8 +111,8 @@ function Summary({ sessionId }: { sessionId: string }) {
           </div>
         )}
         <div className="flex gap-3">
-          <button className="btn-ghost flex-1" onClick={() => nav('/report')}>Vai al report</button>
-          <button className="btn-primary flex-1" onClick={() => nav('/', { replace: true })}>Fine</button>
+          <button className="btn-ghost flex-1" onClick={() => nav('/report')}>{t('summary.toReport')}</button>
+          <button className="btn-primary flex-1" onClick={() => nav('/', { replace: true })}>{t('summary.done')}</button>
         </div>
       </div>
     </>

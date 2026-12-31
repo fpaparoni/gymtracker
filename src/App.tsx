@@ -7,18 +7,19 @@ import RunPage from './features/session/RunPage';
 import SessionPage from './features/session/SessionPage';
 import SettingsPage from './features/settings/SettingsPage';
 import { applyTheme } from './lib/theme';
-import { T } from './lib/strings';
+import { useTranslation } from 'react-i18next';
 import Splash from './components/Splash';
 
 const ReportPage = lazy(() => import('./features/report/ReportPage'));
 
 const tabs = [
-  { to: '/', label: T.tabs.days, icon: '🏋️', end: true },
-  { to: '/run', label: T.tabs.run, icon: '▶️', end: false },
-  { to: '/report', label: T.tabs.report, icon: '📈', end: false },
-];
+  { to: '/', label: 'tabs.days', icon: '🏋️', end: true },
+  { to: '/run', label: 'tabs.run', icon: '▶️', end: false },
+  { to: '/report', label: 'tabs.report', icon: '📈', end: false },
+] as const;
 
 export default function App() {
+  const { t } = useTranslation();
   useEffect(() => {
     applyTheme();
     navigator.storage?.persist?.().catch(() => {});
@@ -47,10 +48,10 @@ export default function App() {
         </div>
         <nav className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#14141f]/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
           <div className="max-w-xl mx-auto grid grid-cols-3">
-            {tabs.map((t) => (
-              <NavLink key={t.to} to={t.to} end={t.end}
+            {tabs.map((tab) => (
+              <NavLink key={tab.to} to={tab.to} end={tab.end}
                 className={({ isActive }) => 'flex flex-col items-center justify-center min-h-[56px] text-xs ' + (isActive ? 'text-aura font-semibold' : 'text-slate-500')}>
-                <span className="text-xl leading-none">{t.icon}</span>{t.label}
+                <span className="text-xl leading-none">{tab.icon}</span>{t(tab.label)}
               </NavLink>
             ))}
           </div>

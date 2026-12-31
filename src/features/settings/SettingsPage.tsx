@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import * as repo from '../../db/repo';
 import { Confirm, Header, useToast } from '../../components/ui';
 import { getLastBackup, getTheme, setLastBackup, setTheme, type Theme } from '../../lib/theme';
 import { fmtDateFull } from '../../lib/util';
+import { LANGS, LANG_NAMES, getLangPref, setLangPref, type LangPref } from '../../lib/i18n';
 
 export default function SettingsPage() {
+  const { t } = useTranslation();
   const nav = useNavigate();
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -13,6 +16,7 @@ export default function SettingsPage() {
   const [pending, setPending] = useState<unknown>(null);
   const [wipe, setWipe] = useState(0);
   const [last, setLast] = useState(getLastBackup());
+  const [lang, setLang] = useState<LangPref>(getLangPref());
 
   const doExport = async () => {
     const data = await repo.exportAll();
@@ -28,53 +32,61 @@ export default function SettingsPage() {
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
     }
-    const t = Date.now(); setLastBackup(t); setLast(t);
-    toast({ message: 'Backup esportato' });
+    const now = Date.now(); setLastBackup(now); setLast(now);
+    toast({ message: t('settings.exported') });
   };
 
   const onFile = async (f?: File) => {
     if (!f) return;
     try { const json = JSON.parse(await f.text()); repo.validateExport(json); setPending(json); }
-    catch (e) { toast({ message: (e as Error).message || 'File non valido' }); }
+    catch { toast({ message: t('settings.invalidFile') }); }
     if (fileRef.current) fileRef.current.value = '';
   };
 
   return (
     <>
-      <Header title="Impostazioni" back={() => nav(-1)} />
+      <Header title={t('settings.title')} back={() => nav(-1)} />
       <div className="px-4 space-y-4 pb-6">
         <section className="card p-4">
-          <h2 className="font-semibold mb-2">Tema</h2>
+          <h2 className="font-semibold mb-2">{t('settings.theme')}</h2>
           <div className="grid grid-cols-3 gap-2">
-            {(['system', 'light', 'dark'] as Theme[]).map((t) => (
-              <button key={t} className={(theme === t ? 'btn-primary' : 'btn-ghost')}
-                onClick={() => { setTheme(t); setT(t); }}>{{ system: 'Sistema', light: 'Chiaro', dark: 'Scuro' }[t]}</button>
+            {(['system', 'light', 'dark'] as Theme[]).map((th) => (
+              <button key={th} className={(theme === th ? 'btn-primary' : 'btn-ghost')}
+                onClick={() => { setTheme(th); setT(th); }}>{{ system: t('settings.themeSystem'), light: t('settings.themeLight'), dark: t('settings.themeDark') }[th]}</button>
             ))}
           </div>
         </section>
+        <section className="card p-4">
+          <h2 className="font-semibold mb-2">{t('settings.language')}</h2>
+          <select className="input" value={lang} aria-label={t('settings.language')}
+            onChange={(e) => { const v = e.target.value as LangPref; setLang(v); void setLangPref(v); }}>
+            <option value="auto">{t('settings.languageAuto')}</option>
+            {LANGS.map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}
+          </select>
+        </section>
         <section className="card p-4 space-y-3">
-          <h2 className="font-semibold">Backup</h2>
-          <p className="text-sm text-slate-500">I dati sono solo su questo dispositivo. Esporta un backup ogni tanto.
-            {last ? ` Ultimo backup: ${fmtDateFull(last)}.` : ' Non hai ancora fatto backup.'}</p>
-          <button className="btn-primary w-full" onClick={doExport}>Esporta dati (JSON)</button>
-          <button className="btn-ghost w-full" onClick={() => fileRef.current?.click()}>Importa dati…</button>
+          <h2 className="font-semibold">{t('settings.backup')}</h2>
+          <p className="text-sm text-slate-500">{t('settings.backupInfo')}{' '}
+            {last ? t('settings.lastBackup', { date: fmtDateFull(last) }) : t('settings.noBackup')}</p>
+          <button className="btn-primary w-full" onClick={doExport}>{t('settings.export')}</button>
+          <button className="btn-ghost w-full" onClick={() => fileRef.current?.click()}>{t('settings.import')}</button>
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
         </section>
         <section className="card p-4">
-          <h2 className="font-semibold mb-2">Zona pericolosa</h2>
-          <button className="btn-danger w-full" onClick={() => setWipe(1)}>Cancella tutti i dati</button>
+          <h2 className="font-semibold mb-2">{t('settings.danger')}</h2>
+          <button className="btn-danger w-full" onClick={() => setWipe(1)}>{t('settings.wipe')}</button>
         </section>
-        <p className="text-center text-xs text-slate-500">GymTracker v1.0.0</p>
+        <p className="text-center text-xs text-slate-500">{t('settings.version', { version: __APP_VERSION__ })}</p>
       </div>
 
-      {pending !== null && <Confirm danger title="Importare il backup?" confirmLabel="Sostituisci tutto"
-        message="Tutti i dati attuali verranno sostituiti da quelli del file."
+      {pending !== null && <Confirm danger title={t('settings.importTitle')} confirmLabel={t('settings.importConfirm')}
+        message={t('settings.importMessage')}
         onCancel={() => setPending(null)}
-        onConfirm={async () => { try { await repo.importAll(pending); toast({ message: 'Dati importati' }); } catch (e) { toast({ message: (e as Error).message }); } setPending(null); }} />}
-      {wipe === 1 && <Confirm danger title="Cancellare tutto?" message="Giornate, esercizi e storico saranno eliminati." confirmLabel="Continua"
+        onConfirm={async () => { try { await repo.importAll(pending); toast({ message: t('settings.imported') }); } catch { toast({ message: t('settings.invalidFile') }); } setPending(null); }} />}
+      {wipe === 1 && <Confirm danger title={t('settings.wipeTitle')} message={t('settings.wipeMessage')} confirmLabel={t('settings.continue')}
         onCancel={() => setWipe(0)} onConfirm={() => setWipe(2)} />}
-      {wipe === 2 && <Confirm danger title="Ultima conferma" message="Sei davvero sicuro? Non si può annullare." confirmLabel="Cancella tutto"
-        onCancel={() => setWipe(0)} onConfirm={async () => { await repo.clearAll(); setWipe(0); toast({ message: 'Dati cancellati' }); }} />}
+      {wipe === 2 && <Confirm danger title={t('settings.finalTitle')} message={t('settings.finalMessage')} confirmLabel={t('settings.wipeConfirm')}
+        onCancel={() => setWipe(0)} onConfirm={async () => { await repo.clearAll(); setWipe(0); toast({ message: t('settings.wiped') }); }} />}
     </>
   );
 }
